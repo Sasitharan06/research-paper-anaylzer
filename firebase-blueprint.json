@@ -1,0 +1,140 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with basic information",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "name": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["email", "name", "createdAt"]
+    },
+    "Paper": {
+      "title": "Paper",
+      "description": "Research paper metadata",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "authors": { "type": "array", "items": { "type": "string" } },
+        "abstract": { "type": "string" },
+        "uploadedAt": { "type": "string" },
+        "fileSize": { "type": "number" },
+        "introduction": { "type": "string" },
+        "methodology": { "type": "string" },
+        "results": { "type": "string" },
+        "conclusion": { "type": "string" },
+        "references": { "type": "array", "items": { "type": "string" } },
+        "year": { "type": "string" },
+        "journal": { "type": "string" },
+        "conference": { "type": "string" }
+      },
+      "required": ["userId", "title", "authors", "abstract", "uploadedAt", "fileSize"]
+    },
+    "PaperChunk": {
+      "title": "PaperChunk",
+      "description": "Text chunks and embeddings for semantic search",
+      "type": "object",
+      "properties": {
+        "paperId": { "type": "string" },
+        "chunkIndex": { "type": "number" },
+        "pageNumber": { "type": "number" },
+        "section": { "type": "string" },
+        "text": { "type": "string" },
+        "embedding": { "type": "array", "items": { "type": "number" } }
+      },
+      "required": ["paperId", "chunkIndex", "pageNumber", "section", "text"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Chat conversations with virtual tutor",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "paperId": { "type": "string" },
+        "role": { "type": "string" },
+        "content": { "type": "string" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["userId", "paperId", "role", "content", "timestamp"]
+    },
+    "Summary": {
+      "title": "Summary",
+      "description": "Pre-generated paper summary components",
+      "type": "object",
+      "properties": {
+        "paperId": { "type": "string" },
+        "executive": { "type": "string" },
+        "abstract": { "type": "string" },
+        "methodology": { "type": "string" },
+        "results": { "type": "string" },
+        "conclusion": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["paperId", "executive", "abstract", "methodology", "results", "conclusion", "createdAt"]
+    },
+    "Citation": {
+      "title": "Citation",
+      "description": "Generated citations for papers",
+      "type": "object",
+      "properties": {
+        "paperId": { "type": "string" },
+        "apa": { "type": "string" },
+        "ieee": { "type": "string" },
+        "mla": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["paperId", "apa", "ieee", "mla", "createdAt"]
+    },
+    "LiteratureReview": {
+      "title": "LiteratureReview",
+      "description": "Literature review report synthesized from multiple papers",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "paperIds": { "type": "array", "items": { "type": "string" } },
+        "title": { "type": "string" },
+        "overview": { "type": "string" },
+        "comparison": { "type": "string" },
+        "strengths": { "type": "string" },
+        "weaknesses": { "type": "string" },
+        "trends": { "type": "string" },
+        "scope": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["userId", "paperIds", "title", "overview", "comparison", "strengths", "weaknesses", "trends", "scope", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Stores user profiles"
+    },
+    "/papers/{paperId}": {
+      "schema": { "$ref": "#/entities/Paper" },
+      "description": "Stores papers uploaded by users"
+    },
+    "/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/PaperChunk" },
+      "description": "Stores embedded paper chunks"
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Stores chat messages for a user and paper"
+    },
+    "/summaries/{summaryId}": {
+      "schema": { "$ref": "#/entities/Summary" },
+      "description": "Stores formatted summaries for papers"
+    },
+    "/citations/{citationId}": {
+      "schema": { "$ref": "#/entities/Citation" },
+      "description": "Stores generated citations for papers"
+    },
+    "/literatureReviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/LiteratureReview" },
+      "description": "Stores generated literature reviews for users"
+    }
+  }
+}

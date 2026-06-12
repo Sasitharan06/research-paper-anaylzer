@@ -1,0 +1,6 @@
+{
+  "name": "AI Research Paper Assistant",
+  "description": "An AI-powered academic assistant that extracts, indexes, clean chunks, and analyzes PDF research papers to generate summaries, literature reviews, citations, comparisons, and gap detections.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

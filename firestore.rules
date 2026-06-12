@@ -1,0 +1,141 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() { return request.auth != null; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['email', 'name', 'createdAt']) && 
+             data.email is string && data.email.size() <= 256 &&
+             data.name is string && data.name.size() <= 128 &&
+             data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    match /users/{userId} {
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow create, update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId && isValidUser(incoming());
+    }
+
+    function isValidPaper(data) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'authors', 'abstract', 'uploadedAt', 'fileSize', 'year']) &&
+             data.id is string && data.id.size() <= 128 &&
+             data.userId == request.auth.uid &&
+             data.title is string && data.title.size() <= 1024 &&
+             data.authors is list && data.authors.size() <= 100 && (data.authors.size() == 0 || data.authors[0] is string) &&
+             data.abstract is string && data.abstract.size() <= 131072 &&
+             data.uploadedAt is string && data.uploadedAt.size() <= 128 &&
+             data.fileSize is number &&
+             data.year is string && data.year.size() <= 32 &&
+             (!('introduction' in data) || data.introduction == null || data.introduction is string) &&
+             (!('methodology' in data) || data.methodology == null || data.methodology is string) &&
+             (!('results' in data) || data.results == null || data.results is string) &&
+             (!('conclusion' in data) || data.conclusion == null || data.conclusion is string) &&
+             (!('references' in data) || data.references == null || (data.references is list && (data.references.size() == 0 || data.references[0] is string))) &&
+             (!('journal' in data) || data.journal == null || data.journal is string) &&
+             (!('conference' in data) || data.conference == null || data.conference is string);
+    }
+
+    match /papers/{paperId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(paperId) && isValidPaper(incoming());
+      allow update: if isSignedIn() && isValidId(paperId) && existing().userId == request.auth.uid && isValidPaper(incoming());
+      allow delete: if isSignedIn() && isValidId(paperId) && (resource == null || existing().userId == request.auth.uid);
+    }
+
+    function isValidChunk(data) {
+      return data.keys().hasAll(['paperId', 'chunkIndex', 'pageNumber', 'section', 'text', 'embedding']) &&
+             data.keys().size() >= 6 &&
+             data.paperId is string && data.paperId.size() <= 128 &&
+             data.chunkIndex is number &&
+             data.pageNumber is number &&
+             data.section is string && data.section.size() <= 256 &&
+             data.text is string && data.text.size() <= 65536 &&
+             data.embedding is list && data.embedding.size() <= 1024 && (data.embedding.size() == 0 || data.embedding[0] is number);
+    }
+
+    match /chunks/{chunkId} {
+      allow read: if isSignedIn() && get(/databases/$(database)/documents/papers/$(resource.data.paperId)).data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(chunkId) && isValidChunk(incoming()) && exists(/databases/$(database)/documents/papers/$(incoming().paperId)) && get(/databases/$(database)/documents/papers/$(incoming().paperId)).data.userId == request.auth.uid;
+      allow delete: if isSignedIn() && isValidId(chunkId) && get(/databases/$(database)/documents/papers/$(resource.data.paperId)).data.userId == request.auth.uid;
+    }
+
+    function isValidChat(data) {
+      return data.keys().hasAll(['userId', 'paperId', 'role', 'content', 'timestamp']) &&
+             data.keys().size() >= 5 &&
+             data.userId == request.auth.uid &&
+             data.paperId is string && data.paperId.size() <= 128 &&
+             data.role is string && data.role.size() <= 32 &&
+             data.content is string && data.content.size() <= 65536 &&
+             data.timestamp is string && data.timestamp.size() <= 64;
+    }
+
+    match /chats/{chatId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(chatId) && isValidChat(incoming());
+      allow delete: if isSignedIn() && isValidId(chatId) && existing().userId == request.auth.uid;
+    }
+
+    function isValidSummary(data) {
+       return data.keys().hasAll(['paperId', 'executive', 'abstract', 'methodology', 'results', 'conclusion', 'createdAt']) &&
+              data.keys().size() >= 7 &&
+              data.paperId is string && data.paperId.size() <= 128 &&
+              data.executive is string && data.executive.size() <= 65536 &&
+              data.abstract is string && data.abstract.size() <= 65536 &&
+              data.methodology is string && data.methodology.size() <= 65536 &&
+              data.results is string && data.results.size() <= 65536 &&
+              data.conclusion is string && data.conclusion.size() <= 65536 &&
+              data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    match /summaries/{summaryId} {
+      allow read: if isSignedIn() && get(/databases/$(database)/documents/papers/$(resource.data.paperId)).data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(summaryId) && isValidSummary(incoming()) && exists(/databases/$(database)/documents/papers/$(incoming().paperId)) && get(/databases/$(database)/documents/papers/$(incoming().paperId)).data.userId == request.auth.uid;
+      allow delete: if isSignedIn() && isValidId(summaryId) && get(/databases/$(database)/documents/papers/$(resource.data.paperId)).data.userId == request.auth.uid;
+    }
+
+    function isValidCitation(data) {
+       return data.keys().hasAll(['paperId', 'apa', 'ieee', 'mla', 'createdAt']) &&
+              data.keys().size() >= 5 &&
+              data.paperId is string && data.paperId.size() <= 128 &&
+              data.apa is string && data.apa.size() <= 4096 &&
+              data.ieee is string && data.ieee.size() <= 4096 &&
+              data.mla is string && data.mla.size() <= 4096 &&
+              data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    match /citations/{citationId} {
+      allow read: if isSignedIn() && get(/databases/$(database)/documents/papers/$(resource.data.paperId)).data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(citationId) && isValidCitation(incoming()) && exists(/databases/$(database)/documents/papers/$(incoming().paperId)) && get(/databases/$(database)/documents/papers/$(incoming().paperId)).data.userId == request.auth.uid;
+      allow delete: if isSignedIn() && isValidId(citationId) && get(/databases/$(database)/documents/papers/$(resource.data.paperId)).data.userId == request.auth.uid;
+    }
+
+    function isValidLiteratureReview(data) {
+      return data.keys().hasAll(['id', 'userId', 'paperIds', 'title', 'overview', 'comparison', 'strengths', 'weaknesses', 'trends', 'scope', 'createdAt']) &&
+             data.id is string && data.id.size() <= 128 &&
+             data.userId == request.auth.uid &&
+             data.paperIds is list && data.paperIds.size() <= 50 && (data.paperIds.size() == 0 || data.paperIds[0] is string) &&
+             data.title is string && data.title.size() <= 512 &&
+             data.overview is string && data.overview.size() <= 131072 &&
+             data.comparison is string && data.comparison.size() <= 131072 &&
+             data.strengths is string && data.strengths.size() <= 131072 &&
+             data.weaknesses is string && data.weaknesses.size() <= 131072 &&
+             data.trends is string && data.trends.size() <= 131072 &&
+             data.scope is string && data.scope.size() <= 131072 &&
+             data.createdAt is string && data.createdAt.size() <= 128;
+    }
+
+    match /literatureReviews/{reviewId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(reviewId) && isValidLiteratureReview(incoming());
+      allow update: if isSignedIn() && isValidId(reviewId) && existing().userId == request.auth.uid && isValidLiteratureReview(incoming());
+      allow delete: if isSignedIn() && isValidId(reviewId) && (resource == null || existing().userId == request.auth.uid);
+    }
+  }
+}
